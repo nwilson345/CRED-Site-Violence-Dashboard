@@ -1,0 +1,604 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Westside Hub 3 Violence</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@300;600;700&family=Barlow:wght@300;400;600&display=swap">
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
+<script src="data/block-groups.js"></script>
+<style>
+  /* Chicago CRED brand (Style Guide v2.0): black page, CRED Yellow accents,
+     Urban Orange + Chicago Sky for data. Barlow stands in for Acumin Pro. */
+  :root {
+    color-scheme: dark;
+    --cred-yellow: #FFC82D;
+    --urban-orange: #F86828;
+    --chicago-sky: #91B6BB;
+    --cement: #E2E2DC;
+    --page: #000000;
+    --surface-1: #141414;
+    --surface-2: #1b1b1b;
+    --text-primary: #ffffff;
+    --text-secondary: #c9c9c3;
+    --text-muted: #8e8e88;
+    --grid: #2a2a28;
+    --baseline: #4a4a46;
+    --border: rgba(255,255,255,0.10);
+    --hover-wash: rgba(255,255,255,0.07);
+    --series-1: var(--chicago-sky);   /* non-fatal shooting */
+    --series-2: var(--urban-orange);  /* homicide */
+    --up-bad: #ff8f80;
+    --down-good: #6fd66f;
+    --display: "Barlow Condensed", "Arial Narrow", sans-serif;
+    --body: "Barlow", system-ui, -apple-system, "Segoe UI", sans-serif;
+  }
+
+  * { box-sizing: border-box; }
+  body {
+    margin: 0; background: var(--page); color: var(--text-primary);
+    font: 300 15px/1.3 var(--body);
+  }
+  strong, b { font-weight: 600; }
+  .wrap { max-width: 1180px; margin: 0 auto; padding: 28px 16px 48px; }
+
+  /* Headline type: all caps, tight leading (guide: 1 / 0.8) */
+  .display { font-family: var(--display); text-transform: uppercase; line-height: 0.9; letter-spacing: 0; }
+
+  header { border-bottom: 1px solid var(--border); padding-bottom: 20px; }
+  .brand { font-family: var(--display); font-weight: 600; text-transform: uppercase; font-size: 15px; letter-spacing: 0.08em; color: var(--text-primary); }
+  .brand span { color: var(--cred-yellow); }
+  header h1 { font: 700 clamp(48px, 9vw, 96px)/0.85 var(--display); text-transform: uppercase; color: var(--cred-yellow); margin: 14px 0 6px; }
+  header .kicker { font: 300 clamp(26px, 4vw, 40px)/0.9 var(--display); text-transform: uppercase; margin: 0 0 14px; }
+  header p { margin: 0; color: var(--text-secondary); max-width: 760px; }
+
+  .days { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 12px; margin-top: 24px; }
+  .days .card { background: var(--cred-yellow); color: #000; border: 0; }
+  .days .value { font: 700 88px/0.85 var(--display); margin: 6px 0 4px; }
+  .days .label { font: 600 20px/1 var(--display); text-transform: uppercase; }
+  .days .note { font-size: 13px; font-weight: 400; color: #000; opacity: 0.75; }
+
+  .filters { display: flex; flex-wrap: wrap; gap: 12px; align-items: center; margin: 24px 0 16px; }
+  .seg { display: inline-flex; flex-wrap: wrap; border: 1px solid var(--border); border-radius: 4px; background: var(--surface-1); overflow: hidden; }
+  .seg button {
+    font: 600 15px/1 var(--display); text-transform: uppercase; letter-spacing: 0.03em;
+    border: 0; background: none; color: var(--text-secondary); padding: 9px 14px; cursor: pointer;
+  }
+  .seg button + button { border-left: 1px solid var(--border); }
+  .seg button:hover { background: var(--hover-wash); color: var(--text-primary); }
+  .seg button[aria-pressed="true"] { background: var(--cred-yellow); color: #000; }
+  .seg button:focus-visible { outline: 2px solid var(--cred-yellow); outline-offset: -2px; }
+  .status { color: var(--text-muted); font-size: 13px; }
+
+  .tiles { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 12px; margin-bottom: 12px; }
+  .card { background: var(--surface-1); border: 1px solid var(--border); border-radius: 4px; padding: 18px; min-width: 0; }
+  .tile .label { font: 600 16px/1 var(--display); text-transform: uppercase; color: var(--text-secondary); }
+  .tile .value { font: 700 52px/0.9 var(--display); margin-top: 8px; }
+  .tile.hero .value { font-size: 72px; color: var(--cred-yellow); }
+  .tile .delta { font-size: 13px; color: var(--text-secondary); margin-top: 6px; }
+  .delta .up { color: var(--up-bad); font-weight: 600; }
+  .delta .down { color: var(--down-good); font-weight: 600; }
+
+  .grid { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-bottom: 12px; }
+  .grid .wide { grid-column: 1 / -1; }
+  @media (max-width: 820px) { .grid { grid-template-columns: 1fr; } }
+  .card h2 { font: 700 28px/0.9 var(--display); text-transform: uppercase; margin: 0; }
+  .card .sub { color: var(--text-secondary); font-size: 14px; margin: 6px 0 14px; }
+
+  .legend { display: flex; gap: 16px; font-size: 13px; color: var(--text-secondary); margin-bottom: 8px; }
+  .legend span { display: inline-flex; align-items: center; gap: 6px; }
+  .sw { width: 10px; height: 10px; border-radius: 2px; display: inline-block; }
+  .dot { width: 10px; height: 10px; border-radius: 50%; display: inline-block; }
+
+  #trend svg { display: block; width: 100%; height: 260px; }
+  #trend text { fill: var(--text-muted); font: 400 12px var(--body); font-variant-numeric: tabular-nums; }
+
+  .bars { display: grid; grid-template-columns: minmax(90px, 38%) 1fr; gap: 8px 10px; align-items: center; }
+  .bars .name { color: var(--text-secondary); font-size: 14px; overflow-wrap: anywhere; }
+  .bars .track { display: flex; align-items: center; gap: 8px; min-width: 0; }
+  .bars .bar { height: 18px; border-radius: 0 4px 4px 0; background: var(--cred-yellow); min-width: 2px; }
+  .bars .num { font: 600 16px/1 var(--display); font-variant-numeric: tabular-nums; color: var(--text-primary); }
+  .bars .row:hover .bar { filter: brightness(1.12); }
+  .empty { color: var(--text-muted); font-size: 13px; padding: 12px 0; }
+
+  .ramp { display: flex; flex-wrap: wrap; gap: 4px 14px; font-size: 13px; color: var(--text-secondary); margin-bottom: 8px; }
+  .ramp span { display: inline-flex; align-items: center; gap: 6px; }
+  #map { height: 440px; border-radius: 4px; z-index: 0; }
+  .leaflet-container { background: var(--surface-2); font: inherit; }
+  .leaflet-tooltip { background: var(--surface-2); color: var(--text-primary); border: 1px solid var(--border); font-family: var(--body); }
+  .leaflet-tooltip-top:before, .leaflet-tooltip-bottom:before, .leaflet-tooltip-left:before, .leaflet-tooltip-right:before { display: none; }
+  .leaflet-bar a { background: var(--surface-2); color: var(--text-primary); border-color: var(--border); }
+  .leaflet-control-attribution { background: rgba(0,0,0,0.6) !important; color: var(--text-muted); }
+  .leaflet-control-attribution a { color: var(--text-secondary); }
+
+  table { width: 100%; border-collapse: collapse; font-size: 14px; }
+  th, td { text-align: left; padding: 8px; border-bottom: 1px solid var(--grid); }
+  thead th { font: 600 15px/1 var(--display); text-transform: uppercase; color: var(--cred-yellow); letter-spacing: 0.03em; }
+  td { font-variant-numeric: tabular-nums; }
+  .table-scroll { overflow-x: auto; }
+
+  .tip {
+    position: fixed; pointer-events: none; z-index: 1000; display: none;
+    background: var(--surface-2); color: var(--text-primary); border: 1px solid var(--border);
+    border-radius: 4px; padding: 8px 10px; font-size: 13px; box-shadow: 0 4px 16px rgba(0,0,0,0.5);
+    min-width: 150px;
+  }
+  .tip .t { color: var(--text-secondary); margin-bottom: 4px; }
+  .tip .r { display: flex; align-items: center; gap: 8px; }
+  .tip .r b { min-width: 24px; font-variant-numeric: tabular-nums; }
+  .tip .k { width: 12px; height: 2px; border-radius: 1px; display: inline-block; }
+
+  footer { color: var(--text-muted); font-size: 12px; margin-top: 20px; border-top: 1px solid var(--border); padding-top: 14px; }
+  footer a { color: inherit; }
+  footer .brand { display: block; margin-bottom: 6px; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <div class="brand">Chicago <span>CRED</span></div>
+    <h1>Westside Hub 3.</h1>
+    <div class="kicker">Violence dashboard</div>
+    <p>Victims of homicides and non-fatal shootings in the City of Chicago's <strong>CRED West Side</strong> street-outreach zone (North Lawndale). This is public incident data, not CRED participant records.</p>
+  </header>
+
+  <section class="days" aria-label="Days since last incident">
+    <div class="card"><div class="label">Days since last shooting</div><div class="value" id="d-shoot">–</div><div class="note" id="d-shoot-n"></div></div>
+    <div class="card"><div class="label">Days since last homicide</div><div class="value" id="d-hom">–</div><div class="note" id="d-hom-n"></div></div>
+  </section>
+
+  <div class="filters">
+    <div class="seg" id="range" role="group" aria-label="Date range">
+      <button data-v="ytd">Year to date</button>
+      <button data-v="12m" aria-pressed="true">Last 12 months</button>
+      <button data-v="3y">Last 3 years</button>
+      <button data-v="all">Since 2010</button>
+    </div>
+    <div class="seg" id="type" role="group" aria-label="Victim type">
+      <button data-v="all" aria-pressed="true">All victims</button>
+      <button data-v="Homicide">Homicides</button>
+      <button data-v="Non-fatal shooting">Non-fatal shootings</button>
+    </div>
+    <span class="status" id="status">Loading data…</span>
+  </div>
+
+  <section class="tiles">
+    <div class="card tile hero"><div class="label">Total victims</div><div class="value" id="k-total">–</div><div class="delta" id="k-total-d"></div></div>
+    <div class="card tile"><div class="label">Homicides</div><div class="value" id="k-hom">–</div><div class="delta" id="k-hom-d"></div></div>
+    <div class="card tile"><div class="label">Non-fatal shootings</div><div class="value" id="k-nfs">–</div><div class="delta" id="k-nfs-d"></div></div>
+    <div class="card tile"><div class="label">Victims under 20</div><div class="value" id="k-youth">–</div><div class="delta" id="k-youth-d"></div></div>
+  </section>
+
+  <section class="grid">
+    <div class="card wide">
+      <h2>Victims over time</h2>
+      <div class="sub" id="trend-sub"></div>
+      <div class="legend">
+        <span><i class="sw" style="background:var(--series-1)"></i>Non-fatal shooting</span>
+        <span><i class="sw" style="background:var(--series-2)"></i>Homicide</span>
+      </div>
+      <div id="trend"></div>
+    </div>
+
+    <div class="card">
+      <h2>Offense type</h2>
+      <div class="sub">Victims by offense classification</div>
+      <div class="bars" id="by-offense"></div>
+    </div>
+    <div class="card">
+      <h2>Where it happened</h2>
+      <div class="sub">Victims by location type</div>
+      <div class="bars" id="by-location"></div>
+    </div>
+
+    <div class="card wide">
+      <h2>Victims by census block group</h2>
+      <div class="sub">Brighter yellow means more victims in the selected period. Counts under 3 are shown as "1–2" to protect privacy.</div>
+      <div class="ramp" id="ramp"></div>
+      <div id="map"></div>
+    </div>
+
+    <div class="card wide">
+      <h2>Summary by period</h2>
+      <div class="sub" id="table-sub"></div>
+      <div class="table-scroll">
+        <table>
+          <thead><tr><th>Period</th><th>Homicides</th><th>Non-fatal shootings</th><th>Total victims</th></tr></thead>
+          <tbody id="rows"></tbody>
+        </table>
+      </div>
+    </div>
+  </section>
+
+  <footer>
+    <span class="brand">Chicago <span>CRED</span></span>
+    Source: City of Chicago Data Portal, <a href="https://data.cityofchicago.org/d/gumc-mgzr" target="_blank" rel="noopener">Violence Reduction – Victims of Homicides and Non-Fatal Shootings</a>, filtered to incidents tagged with the CRED West Side outreach zone. Shootings are reported from 2010 onward. Counts are victims, not incidents. Recent data may change as cases are updated. Block group boundaries: US Census Bureau (2020).
+  </footer>
+</div>
+<div class="tip" id="tip" role="status"></div>
+
+<script>
+const API = 'https://data.cityofchicago.org/resource/gumc-mgzr.json';
+const ZONE = 'CRED West Side';
+const TYPES = ['Non-fatal shooting', 'Homicide']; // stack order: bottom to top
+const COLOR = { 'Non-fatal shooting': 'var(--series-1)', 'Homicide': 'var(--series-2)' };
+const MONTHS = ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
+
+const state = { range: '12m', type: 'all' };
+let data = [];
+let lastBuckets = [];
+let maxDate = new Date();
+
+const $ = id => document.getElementById(id);
+const fmt = n => n.toLocaleString('en-US');
+const title = s => (s || 'Unknown').toLowerCase().replace(/\b\w/g, c => c.toUpperCase());
+
+/* ---------- data ---------- */
+async function load() {
+  const params = new URLSearchParams({
+    // Coordinates are only used to assign victims to a block group; they are never displayed.
+    $select: 'date,victimization_primary,gunshot_injury_i,victimization_iucr_secondary,location_description,age,latitude,longitude',
+    $where: `street_outreach_organization like '%${ZONE}%' AND date >= '2010-01-01T00:00:00'`,
+    $order: 'date DESC',
+    $limit: '50000'
+  });
+  try {
+    const res = await fetch(`${API}?${params}`);
+    if (!res.ok) throw new Error(`HTTP ${res.status}`);
+    const raw = await res.json();
+    data = raw.map(r => ({
+      date: new Date(r.date),
+      type: r.victimization_primary === 'HOMICIDE' ? 'Homicide' : 'Non-fatal shooting',
+      shot: r.gunshot_injury_i === 'YES',
+      offense: title(r.victimization_iucr_secondary),
+      location: title(r.location_description),
+      age: r.age || 'Unknown',
+      bg: blockGroupOf(parseFloat(r.longitude), parseFloat(r.latitude))
+    }));
+    maxDate = data.length ? data[0].date : new Date();
+    $('status').textContent = `${fmt(data.length)} victims since 2010`;
+    renderDaysSince();
+    render();
+  } catch (e) {
+    $('status').textContent = `Couldn't load data from the City of Chicago portal (${e.message}). Check your connection and reload.`;
+  }
+}
+
+/* The range is anchored on today, so recent quiet weeks still count as zero. */
+function rangeBounds(range, end = new Date()) {
+  const y = end.getFullYear(), m = end.getMonth();
+  if (range === 'ytd') return [new Date(y, 0, 1), end];
+  if (range === '12m') return [new Date(y, m - 11, 1), end];
+  if (range === '3y') return [new Date(y, m - 35, 1), end];
+  return [new Date(2010, 0, 1), end];
+}
+function priorBounds(range, end = new Date()) {
+  if (range === 'all') return null;
+  const [s, e] = rangeBounds(range, end);
+  const back = d => new Date(d.getFullYear() - (range === '3y' ? 3 : 1), d.getMonth(), d.getDate(), d.getHours(), d.getMinutes());
+  return [back(s), back(e)];
+}
+const within = (rows, [s, e]) => rows.filter(r => r.date >= s && r.date <= e);
+const byType = rows => state.type === 'all' ? rows : rows.filter(r => r.type === state.type);
+
+/* ---------- render ---------- */
+function render() {
+  const bounds = rangeBounds(state.range);
+  const rows = byType(within(data, bounds));
+  const prior = priorBounds(state.range);
+  const prevRows = prior ? byType(within(data, prior)) : null;
+
+  renderTiles(rows, prevRows);
+  renderTrend(rows, bounds);
+  renderBars($('by-offense'), rows, 'offense');
+  renderBars($('by-location'), rows, 'location');
+  renderMap(rows);
+  renderTable();
+}
+
+function deltaText(el, cur, prev) {
+  el.textContent = '';
+  if (prev == null) return;
+  const label = { ytd: 'same period last year', '12m': 'prior 12 months', '3y': 'prior 3 years' }[state.range];
+  const d = cur - prev;
+  const span = document.createElement('span');
+  if (d === 0) { el.textContent = `No change vs ${label} (${fmt(prev)})`; return; }
+  span.className = d > 0 ? 'up' : 'down';
+  const pct = prev ? ` (${d > 0 ? '+' : ''}${Math.round(d / prev * 100)}%)` : '';
+  span.textContent = `${d > 0 ? '▲ +' : '▼ '}${fmt(d)}${pct}`;
+  el.append(span, ` vs ${label} (${fmt(prev)})`);
+}
+
+function renderTiles(rows, prev) {
+  const count = (rs, f) => rs.filter(f).length;
+  const hom = r => r.type === 'Homicide', nfs = r => r.type === 'Non-fatal shooting', youth = r => r.age === '0-19';
+  $('k-total').textContent = fmt(rows.length);
+  $('k-hom').textContent = fmt(count(rows, hom));
+  $('k-nfs').textContent = fmt(count(rows, nfs));
+  $('k-youth').textContent = fmt(count(rows, youth));
+  deltaText($('k-total-d'), rows.length, prev && prev.length);
+  deltaText($('k-hom-d'), count(rows, hom), prev && count(prev, hom));
+  deltaText($('k-nfs-d'), count(rows, nfs), prev && count(prev, nfs));
+  deltaText($('k-youth-d'), count(rows, youth), prev && count(prev, youth));
+}
+
+/* Stacked columns: monthly for ranges up to 3 years, yearly for the full history. */
+function renderTrend(rows, [start, end]) {
+  const yearly = state.range === 'all';
+  const buckets = [];
+  if (yearly) {
+    for (let y = start.getFullYear(); y <= end.getFullYear(); y++) buckets.push({ key: `${y}`, label: `${y}`, long: `${y}${y === end.getFullYear() ? ' (to date)' : ''}` });
+  } else {
+    for (let d = new Date(start.getFullYear(), start.getMonth(), 1); d <= end; d = new Date(d.getFullYear(), d.getMonth() + 1, 1))
+      buckets.push({ key: `${d.getFullYear()}-${d.getMonth()}`, label: MONTHS[d.getMonth()], year: d.getFullYear(), month: d.getMonth(), long: `${MONTHS[d.getMonth()]} ${d.getFullYear()}` });
+  }
+  const idx = new Map(buckets.map((b, i) => [b.key, i]));
+  buckets.forEach(b => TYPES.forEach(t => b[t] = 0));
+  rows.forEach(r => {
+    const k = yearly ? `${r.date.getFullYear()}` : `${r.date.getFullYear()}-${r.date.getMonth()}`;
+    const i = idx.get(k);
+    if (i != null) buckets[i][r.type]++;
+  });
+  buckets.forEach(b => b.total = TYPES.reduce((s, t) => s + b[t], 0));
+  lastBuckets = buckets;
+  $('trend-sub').textContent = yearly ? 'Victims per year · current year is partial' : 'Victims per month · current month is partial';
+
+  const el = $('trend');
+  const W = Math.max(el.clientWidth, 300), H = 260;
+  const m = { l: 32, r: 8, t: 12, b: 28 };
+  const iw = W - m.l - m.r, ih = H - m.t - m.b;
+  const maxV = Math.max(1, ...buckets.map(b => b.total));
+  const ticks = niceTicks(maxV);
+  const top = ticks[ticks.length - 1];
+  const band = iw / buckets.length;
+  const bw = Math.min(24, Math.max(3, band * 0.7));
+  const y = v => m.t + ih - v / top * ih;
+
+  const ns = 'http://www.w3.org/2000/svg';
+  const svg = document.createElementNS(ns, 'svg');
+  svg.setAttribute('viewBox', `0 0 ${W} ${H}`);
+  svg.setAttribute('role', 'img');
+  svg.setAttribute('aria-label', 'Stacked column chart of victims over time; values are listed in the incidents table');
+  const add = (tag, attrs, parent = svg) => { const n = document.createElementNS(ns, tag); for (const k in attrs) n.setAttribute(k, attrs[k]); parent.appendChild(n); return n; };
+
+  ticks.forEach(t => {
+    add('line', { x1: m.l, x2: W - m.r, y1: y(t), y2: y(t), stroke: t === 0 ? 'var(--baseline)' : 'var(--grid)', 'stroke-width': 1 });
+    const tx = add('text', { x: m.l - 6, y: y(t) + 4, 'text-anchor': 'end' }); tx.textContent = fmt(t);
+  });
+
+  const hl = add('rect', { x: 0, y: m.t, width: band, height: ih, fill: 'var(--hover-wash)', visibility: 'hidden' });
+  const minLabelGap = 34;
+  const every = Math.max(1, Math.ceil(minLabelGap / band));
+  buckets.forEach((b, i) => {
+    const cx = m.l + band * i + band / 2, x = cx - bw / 2;
+    let acc = 0;
+    const segs = TYPES.filter(t => b[t] > 0);
+    segs.forEach((t, si) => {
+      const y0 = y(acc), y1 = y(acc + b[t]);
+      const gap = si > 0 ? 2 : 0; // 2px surface gap between stacked segments
+      const h = Math.max(0, y0 - y1 - gap);
+      const isTop = si === segs.length - 1;
+      add('path', { d: isTop ? roundTop(x, y1, bw, h, Math.min(4, h, bw / 2)) : `M${x},${y1}h${bw}v${h}h${-bw}z`, fill: COLOR[t] });
+      acc += b[t];
+    });
+    const showLabel = yearly ? i % every === 0 : (b.month === 0 || i === 0 || (every === 1) || i % every === 0);
+    if (showLabel) {
+      const lbl = add('text', { x: cx, y: H - 8, 'text-anchor': 'middle' });
+      lbl.textContent = yearly ? `'${b.label.slice(2)}` : (b.month === 0 || i === 0 ? `${b.label} '${String(b.year).slice(2)}` : b.label);
+    }
+  });
+
+  // One hit target per band; it covers the whole column slot, not just the painted bar.
+  buckets.forEach((b, i) => {
+    const hit = add('rect', { x: m.l + band * i, y: m.t, width: band, height: ih, fill: 'transparent', tabindex: 0 });
+    const show = ev => {
+      hl.setAttribute('x', m.l + band * i); hl.setAttribute('visibility', 'visible');
+      showTip(ev, b.long, [['Total', b.total, null], ...TYPES.slice().reverse().filter(t => state.type === 'all' || t === state.type).map(t => [t, b[t], COLOR[t]])]);
+    };
+    hit.addEventListener('pointermove', show);
+    hit.addEventListener('focus', show);
+    const hide = () => { hl.setAttribute('visibility', 'hidden'); hideTip(); };
+    hit.addEventListener('pointerleave', hide);
+    hit.addEventListener('blur', hide);
+  });
+
+  el.replaceChildren(svg);
+}
+
+function roundTop(x, y, w, h, r) {
+  if (h <= 0) return '';
+  return `M${x},${y + h}V${y + r}Q${x},${y} ${x + r},${y}H${x + w - r}Q${x + w},${y} ${x + w},${y + r}V${y + h}Z`;
+}
+function niceTicks(max) {
+  const raw = max / 4, mag = Math.pow(10, Math.floor(Math.log10(raw)));
+  const step = Math.max(1, [1, 2, 5, 10].map(s => s * mag).find(s => s >= raw)); // counts: whole-number ticks only
+  const ticks = [];
+  for (let v = 0; v < max + step; v += step) ticks.push(v);
+  return ticks;
+}
+
+/* Horizontal bars, top 7 categories plus "Other". */
+function renderBars(el, rows, key) {
+  const counts = new Map();
+  rows.forEach(r => counts.set(r[key], (counts.get(r[key]) || 0) + 1));
+  let list = [...counts].sort((a, b) => b[1] - a[1]);
+  if (list.length > 8) {
+    const other = list.slice(7).reduce((s, [, n]) => s + n, 0);
+    list = [...list.slice(0, 7), ['Other', other]];
+  }
+  el.replaceChildren();
+  if (!list.length) { const p = document.createElement('div'); p.className = 'empty'; p.textContent = 'No victims in this range.'; el.append(p); return; }
+  const max = Math.max(...list.map(([, n]) => n));
+  list.forEach(([name, n]) => {
+    const nm = document.createElement('div'); nm.className = 'name'; nm.textContent = name;
+    const tr = document.createElement('div'); tr.className = 'track row';
+    const bar = document.createElement('div'); bar.className = 'bar'; bar.style.width = `calc(${n / max * 100}% - 40px)`;
+    const num = document.createElement('div'); num.className = 'num';
+    num.textContent = `${fmt(n)}`;
+    tr.title = `${name}: ${fmt(n)} (${Math.round(n / rows.length * 100)}%)`;
+    tr.append(bar, num);
+    el.append(nm, tr);
+  });
+}
+
+/* ---------- days since ---------- */
+// Not tied to the filters: always measured from today to the most recent incident.
+function renderDaysSince() {
+  const today = new Date();
+  const days = d => Math.floor((new Date(today.getFullYear(), today.getMonth(), today.getDate()) - new Date(d.getFullYear(), d.getMonth(), d.getDate())) / 864e5);
+  const fmtDay = d => d.toLocaleDateString('en-US', { month: 'long', day: 'numeric', year: 'numeric' });
+  const lastShot = data.find(r => r.shot), lastHom = data.find(r => r.type === 'Homicide');
+  $('d-shoot').textContent = lastShot ? fmt(days(lastShot.date)) : '–';
+  $('d-shoot-n').textContent = lastShot ? `Last shooting: ${fmtDay(lastShot.date)}` : 'No shootings on record';
+  $('d-hom').textContent = lastHom ? fmt(days(lastHom.date)) : '–';
+  $('d-hom-n').textContent = lastHom ? `Last homicide: ${fmtDay(lastHom.date)}` : 'No homicides on record';
+}
+
+/* ---------- block groups ---------- */
+const BG = (window.BLOCK_GROUPS && window.BLOCK_GROUPS.features) || [];
+function inRing(x, y, ring) {
+  let inside = false;
+  for (let i = 0, j = ring.length - 1; i < ring.length; j = i++) {
+    const [xi, yi] = ring[i], [xj, yj] = ring[j];
+    if ((yi > y) !== (yj > y) && x < (xj - xi) * (y - yi) / (yj - yi) + xi) inside = !inside;
+  }
+  return inside;
+}
+function inPolygon(x, y, rings) { return inRing(x, y, rings[0]) && !rings.slice(1).some(h => inRing(x, y, h)); }
+function blockGroupOf(x, y) {
+  if (!isFinite(x) || !isFinite(y)) return null;
+  const f = BG.find(f => {
+    const g = f.geometry;
+    return g.type === 'Polygon' ? inPolygon(x, y, g.coordinates) : g.coordinates.some(p => inPolygon(x, y, p));
+  });
+  return f ? f.properties.geoid : null;
+}
+const tractName = t => String(parseInt(t, 10) / 100);
+
+/* ---------- map ---------- */
+// Sequential yellow (brighter = more): 0 is unshaded; counts of 1–2 share one class so small numbers are never shown exactly.
+const RAMP = ['#6b5413', '#a5821c', '#d9aa26', '#FFC82D']; // CRED Yellow, dim to full
+function classes(max) {
+  const out = [{ lo: 1, hi: 2, label: '1–2' }];
+  if (max > 2) {
+    const s = Math.max(1, Math.ceil((max - 2) / 3));
+    for (let lo = 3; lo <= max; lo += s) {
+      const hi = Math.min(lo + s - 1, max);
+      out.push({ lo, hi, label: lo === hi ? `${lo}` : `${lo}–${hi}` });
+    }
+  }
+  return out.map((c, i) => ({ ...c, color: RAMP[i] }));
+}
+let map, layer;
+function renderMap(rows) {
+  if (!window.L) { $('map').textContent = 'Map library failed to load.'; return; }
+  if (!map) {
+    map = L.map('map', { scrollWheelZoom: false }).setView([41.857, -87.72], 14);
+    L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/Canvas/World_Dark_Gray_Base/MapServer/tile/{z}/{y}/{x}', {
+      maxZoom: 16, attribution: 'Tiles &copy; Esri, HERE, Garmin, &copy; OpenStreetMap contributors'
+    }).addTo(map);
+    L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/Canvas/World_Dark_Gray_Reference/MapServer/tile/{z}/{y}/{x}', {
+      maxZoom: 16, pane: 'shadowPane'
+    }).addTo(map);
+  }
+  if (layer) layer.remove();
+
+  // Only block groups that have had a CRED West Side victim since 2010 are part of the zone's footprint.
+  const footprint = new Set(data.map(r => r.bg).filter(Boolean));
+  const counts = new Map();
+  rows.forEach(r => r.bg && counts.set(r.bg, (counts.get(r.bg) || 0) + 1));
+  const cls = classes(Math.max(0, ...counts.values()));
+  const colorOf = n => (cls.find(c => n >= c.lo && n <= c.hi) || {}).color;
+  const css = getComputedStyle(document.documentElement);
+  const edge = css.getPropertyValue('--text-muted').trim();
+
+  const feats = BG.filter(f => footprint.has(f.properties.geoid));
+  layer = L.geoJSON({ type: 'FeatureCollection', features: feats }, {
+    style: f => {
+      const n = counts.get(f.properties.geoid) || 0;
+      return { color: edge, weight: 1, opacity: 0.6, fillColor: colorOf(n) || '#000000', fillOpacity: n ? 0.8 : 0.35 };
+    },
+    onEachFeature: (f, lyr) => {
+      const n = counts.get(f.properties.geoid) || 0;
+      const shown = n === 0 ? 'No victims' : n <= 2 ? '1–2 victims' : `${fmt(n)} victims`;
+      const box = document.createElement('div');
+      const strong = document.createElement('strong'); strong.textContent = shown;
+      box.append(strong, document.createElement('br'), `Tract ${tractName(f.properties.tract)}, block group ${f.properties.bg}`);
+      lyr.bindTooltip(box, { sticky: true });
+      lyr.on('mouseover', () => lyr.setStyle({ weight: 3, opacity: 1 }));
+      lyr.on('mouseout', () => layer.resetStyle(lyr));
+    }
+  }).addTo(map);
+  if (feats.length && !map._fitted) { map.fitBounds(layer.getBounds(), { padding: [16, 16] }); map._fitted = true; }
+
+  const ramp = $('ramp');
+  ramp.replaceChildren();
+  [{ label: 'None', color: '#000000', none: true }, ...cls].forEach(c => {
+    const s = document.createElement('span');
+    const sw = document.createElement('i'); sw.className = 'sw';
+    sw.style.background = c.color; sw.style.border = '1px solid var(--border)';
+    s.append(sw, `${c.label} victims`.replace('None victims', 'None'));
+    ramp.append(s);
+  });
+}
+
+/* ---------- table ---------- */
+// One row per bucket of the trend chart (months, or years for "Since 2010"), newest first.
+function renderTable() {
+  const body = $('rows');
+  body.replaceChildren();
+  [...lastBuckets].reverse().forEach(b => {
+    const tr = document.createElement('tr');
+    [b.long, fmt(b['Homicide']), fmt(b['Non-fatal shooting']), fmt(b.total)].forEach((v, i) => {
+      const td = document.createElement(i === 0 ? 'th' : 'td'); td.textContent = v;
+      if (i === 0) { td.scope = 'row'; td.style.fontWeight = '400'; td.style.color = 'var(--text-primary)'; }
+      tr.append(td);
+    });
+    body.append(tr);
+  });
+  $('table-sub').textContent = state.range === 'all' ? 'Victims per year, newest first' : 'Victims per month, newest first';
+}
+
+/* ---------- tooltip ---------- */
+function showTip(ev, head, items) {
+  const tip = $('tip');
+  tip.replaceChildren();
+  const t = document.createElement('div'); t.className = 't'; t.textContent = head; tip.append(t);
+  items.forEach(([name, v, color]) => {
+    const r = document.createElement('div'); r.className = 'r';
+    const k = document.createElement('i'); k.className = 'k'; k.style.background = color || 'transparent';
+    const b = document.createElement('b'); b.textContent = fmt(v);
+    const s = document.createElement('span'); s.textContent = name; s.style.color = 'var(--text-secondary)';
+    r.append(k, b, s); tip.append(r);
+  });
+  tip.style.display = 'block';
+  let x, y;
+  if (ev.clientX != null && ev.type !== 'focus') { x = ev.clientX; y = ev.clientY; }
+  else { const bb = ev.target.getBoundingClientRect(); x = bb.left + bb.width / 2; y = bb.top + 40; }
+  const w = tip.offsetWidth, h = tip.offsetHeight;
+  tip.style.left = `${Math.min(window.innerWidth - w - 8, Math.max(8, x + 14))}px`;
+  tip.style.top = `${Math.max(8, y - h - 12)}px`;
+}
+function hideTip() { $('tip').style.display = 'none'; }
+
+/* ---------- controls ---------- */
+function bindSeg(id, key) {
+  $(id).addEventListener('click', e => {
+    const btn = e.target.closest('button'); if (!btn) return;
+    state[key] = btn.dataset.v;
+    $(id).querySelectorAll('button').forEach(b => b.setAttribute('aria-pressed', b === btn));
+    if (data.length) render();
+  });
+}
+bindSeg('range', 'range');
+bindSeg('type', 'type');
+let rt; window.addEventListener('resize', () => { clearTimeout(rt); rt = setTimeout(() => data.length && renderTrend(byType(within(data, rangeBounds(state.range))), rangeBounds(state.range)), 150); });
+matchMedia('(prefers-color-scheme: dark)').addEventListener('change', () => data.length && render());
+
+load();
+</script>
+</body>
+</html>

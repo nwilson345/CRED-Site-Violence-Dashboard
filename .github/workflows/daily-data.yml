@@ -1,0 +1,83 @@
+# Rebuilds the dashboard data every morning at 5am Chicago time and publishes the site
+# (the review/ folder) to GitHub Pages.
+#
+# GitHub schedules run on UTC and can start a little late, so there are two triggers
+# (10:00 and 11:00 UTC cover 5am in both daylight and standard time). The first run
+# at or after 5am Chicago time that finds today's data not yet built does the work;
+# the other one skips.
+name: Daily data update
+
+on:
+  schedule:
+    - cron: '0 10 * * *'
+    - cron: '0 11 * * *'
+  workflow_dispatch:      # "Run workflow" button on the Actions tab
+  push:
+    branches: [main]
+
+permissions:
+  contents: write         # save the new data file to the repository
+  pages: write
+  id-token: write
+
+concurrency:
+  group: daily-data
+  cancel-in-progress: false
+
+jobs:
+  update:
+    runs-on: ubuntu-latest
+    outputs:
+      run: ${{ steps.gate.outputs.run }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+
+      - name: Decide whether to run
+        id: gate
+        run: |
+          if [ "${{ github.event_name }}" != "schedule" ]; then echo "run=true" >> "$GITHUB_OUTPUT"; exit 0; fi
+          python3 - <<'PY'
+          import datetime, json, os, zoneinfo
+          tz = zoneinfo.ZoneInfo('America/Chicago')
+          now = datetime.datetime.now(tz)
+          text = open('review/meta.js').read()
+          built = datetime.datetime.fromisoformat(json.loads(text[text.index('=') + 1:].strip().rstrip(';'))['built']).astimezone(tz)
+          run = now.hour >= 5 and built.date() < now.date()
+          print(f'Chicago time {now:%Y-%m-%d %H:%M}, data last built {built:%Y-%m-%d %H:%M}: run={run}')
+          open(os.environ['GITHUB_OUTPUT'], 'a').write(f"run={'true' if run else 'false'}\n")
+          PY
+
+      - name: Rebuild the data
+        if: steps.gate.outputs.run == 'true'
+        run: python3 -I scripts/build_review_data.py
+
+      - name: Save the new data to the repository
+        if: steps.gate.outputs.run == 'true'
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898283+github-actions[bot]@users.noreply.github.com"
+          git add review/data.js review/meta.js
+          if git diff --cached --quiet; then echo "No changes"; exit 0; fi
+          git commit -m "Daily data update $(TZ=America/Chicago date +%F)"
+          git push
+
+      - name: Package the site
+        if: steps.gate.outputs.run == 'true'
+        uses: actions/upload-pages-artifact@v3
+        with:
+          path: review
+
+  deploy:
+    needs: update
+    if: needs.update.outputs.run == 'true'
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - id: deployment
+        uses: actions/deploy-pages@v4

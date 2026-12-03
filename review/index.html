@@ -1,0 +1,138 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>CRED Violence Dashboards</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@300;600;700&family=Barlow:wght@400;600&display=swap">
+<style>
+  /* Review start page: black CRED cover, three version cards, each previewing its own look. */
+  :root {
+    color-scheme: dark;
+    --cred-yellow: #FFC82D;
+    --urban-orange: #F86828;
+    --chicago-sky: #91B6BB;
+    --cement: #E2E2DC;
+    --page: #000000;
+    --text-primary: #ffffff;
+    --text-secondary: #c9c9c3;
+    --text-muted: #8e8e88;
+    --border: rgba(255,255,255,0.12);
+    --display: "Barlow Condensed", "Arial Narrow", sans-serif;
+    --body: "Barlow", system-ui, -apple-system, "Segoe UI", sans-serif;
+  }
+  body { background: var(--page); color: var(--text-primary); font: 400 15px/1.45 var(--body); }
+  .wrap { max-width: 1120px; margin: 0 auto; padding-inline: 16px; padding-block: 36px 56px; }
+  .brand { font: 600 15px/1 var(--display); text-transform: uppercase; letter-spacing: 0.08em; }
+  .brand span { color: var(--cred-yellow); }
+  h1 { font: 700 clamp(44px, 8vw, 88px)/0.86 var(--display); text-transform: uppercase; color: var(--cred-yellow); margin: 16px 0 12px; text-wrap: balance; }
+  .intro { color: var(--text-secondary); max-width: 66ch; margin: 0 0 8px; }
+  .facts { display: flex; flex-wrap: wrap; gap: 6px 22px; color: var(--text-muted); font-size: 13px; margin: 14px 0 30px; padding: 0; list-style: none; }
+  .facts li::before { content: "■ "; color: var(--cred-yellow); }
+
+  .cards { display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 16px; }
+  .card { display: flex; flex-direction: column; border: 1px solid var(--border); border-radius: 6px; overflow: hidden; color: inherit; text-decoration: none; background: #0f0f0e; transition: transform 0.15s ease, border-color 0.15s ease; min-width: 0; }
+  .card:hover { transform: translateY(-3px); border-color: var(--cred-yellow); }
+  .card:focus-visible { outline: 3px solid var(--cred-yellow); outline-offset: 3px; }
+  .preview { aspect-ratio: 16 / 9; max-width: 100%; position: relative; padding: 14px; display: grid; gap: 6px; }
+  .body { padding: 16px 18px 20px; display: grid; gap: 8px; }
+  .num { font: 600 13px/1 var(--display); text-transform: uppercase; letter-spacing: 0.1em; color: var(--text-muted); }
+  .card h2 { font: 700 30px/0.9 var(--display); text-transform: uppercase; margin: 0; }
+  .card p { margin: 0; color: var(--text-secondary); }
+  .best { font-size: 13px; color: var(--text-muted); }
+  .best b { color: var(--text-primary); font-weight: 600; }
+  .open { margin-top: 6px; font: 700 16px/1 var(--display); text-transform: uppercase; letter-spacing: 0.04em; color: var(--cred-yellow); }
+
+  /* Mini previews drawn in CSS: each echoes its version's layout. */
+  .p1 { background: #000; grid-template-rows: 16% 28% minmax(0, 1fr); }
+  .p1 .t { width: 62%; background: var(--cred-yellow); }
+  .p1 .y { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
+  .p1 .y i { background: var(--cred-yellow); border-radius: 2px; }
+  .p1 .c { min-height: 0; display: flex; align-items: end; gap: 5%; padding: 6px; background: #161615; border-radius: 2px; }
+  .p1 .c i { flex: 1; background: var(--chicago-sky); }
+  .p1 .c i:nth-child(3n) { background: var(--urban-orange); }
+
+  .p2 { background: #fff; border-top: 6px solid var(--cred-yellow); grid-template-rows: 11% 18% 11% minmax(0, 1fr); }
+  .p2 .t { width: 55%; background: #000; }
+  .p2 .k { background: #f4f4f0; border-left: 5px solid var(--cred-yellow); }
+  .p2 .f { border-block: 2px solid #000; display: grid; grid-template-columns: repeat(6, 1fr); }
+  .p2 .f i { border-right: 1px solid #ddd; }
+  .p2 .c { display: grid; grid-template-columns: 3fr 2fr; gap: 10px; min-height: 0; }
+  .p2 .c .ch { display: flex; align-items: end; gap: 6%; }
+  .p2 .c .ch i { flex: 1; background: #4f8a92; }
+  .p2 .c .ch i:nth-child(3n) { background: var(--urban-orange); }
+  .p2 .c .bars { display: grid; gap: 4px; align-content: start; }
+  .p2 .c .bars i { height: 6px; background: #000; }
+
+  .p3 { background: #0a0a0a; grid-template-columns: 30% 1fr; }
+  .p3 .rail { background: var(--cred-yellow); border-radius: 2px; display: grid; align-content: center; justify-items: start; padding: 8%; }
+  .p3 .rail b { font: 700 clamp(40px, 6vw, 64px)/0.8 var(--display); color: #000; }
+  .p3 .g { display: grid; grid-template-columns: 1.2fr 1fr; grid-template-rows: 1fr 1fr; gap: 6px; }
+  .p3 .g i { background: #161615; border-radius: 2px; }
+  .p3 .g i.m { grid-row: 1 / span 2; grid-column: 2; background: radial-gradient(circle at 40% 45%, #FFC82D 0 12%, #b38c22 13% 26%, #5a4710 27% 42%, #161615 43%); }
+
+  .note { margin-top: 30px; border-top: 1px solid var(--border); padding-top: 16px; color: var(--text-muted); font-size: 13px; max-width: 100ch; }
+  .note b { color: var(--text-secondary); }
+  @media (prefers-reduced-motion: reduce) { .card { transition: none; } }
+  * { box-sizing: border-box; }
+  body { margin: 0; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="brand">Chicago <span>CRED</span></div>
+  <h1>Violence dashboards for review.</h1>
+  <p class="intro">Three styles of the same dashboard. Each one opens on Westside Hub 3 for this year to date. Every version can switch to all of Chicago or any of the 77 community areas, go back year by year to 2021, compare any place with Chicago as a whole, show year-to-date progress since 2021, and list all 77 community areas in a sortable table. The numbers are the same in all three, so you can compare the look and layout.</p>
+  <ul class="facts">
+    <li>Homicides and non-fatal shootings, 2021 to today</li>
+    <li id="asof">Updates every day at 5am</li>
+    <li>No names, addresses or exact locations</li>
+  </ul>
+
+  <div class="cards">
+    <a class="card" href="v1-bold.html">
+      <div class="preview p1" aria-hidden="true"><div class="t"></div><div class="y"><i></i><i></i></div><div class="c"><i style="height:40%"></i><i style="height:70%"></i><i style="height:55%"></i><i style="height:90%"></i><i style="height:35%"></i><i style="height:60%"></i></div></div>
+      <div class="body">
+        <div class="num">Version 1</div>
+        <h2>Bold black</h2>
+        <p>CRED's social-post look: black page, big yellow headlines and yellow "days since" cards. One long page to scroll through.</p>
+        <div class="best"><b>Best for:</b> sharing on screens, social posts, presentations</div>
+        <div class="open">Open version 1 →</div>
+      </div>
+    </a>
+    <a class="card" href="v2-report.html">
+      <div class="preview p2" aria-hidden="true"><div class="t"></div><div class="k"></div><div class="f"><i></i><i></i><i></i><i></i><i></i><i></i></div><div class="c"><div class="ch"><i style="height:50%"></i><i style="height:80%"></i><i style="height:40%"></i><i style="height:95%"></i><i style="height:60%"></i></div><div class="bars"><i style="width:100%"></i><i style="width:70%"></i><i style="width:55%"></i><i style="width:40%"></i></div></div></div>
+      <div class="body">
+        <div class="num">Version 2</div>
+        <h2>Clean report</h2>
+        <p>White page like CRED letterhead. Opens with key takeaways in plain language, then a row of figures and the charts.</p>
+        <div class="best"><b>Best for:</b> board packets, partners, printing</div>
+        <div class="open">Open version 2 →</div>
+      </div>
+    </a>
+    <a class="card" href="v3-tv.html">
+      <div class="preview p3" aria-hidden="true"><div class="rail"><b>3</b></div><div class="g"><i></i><i class="m"></i><i></i></div></div>
+      <div class="body">
+        <div class="num">Version 3</div>
+        <h2>TV screen</h2>
+        <p>One screen for the hub, no scrolling. Our own progress only: days since the last shooting, our longest stretch, year to date every year, us vs. Chicago, and a goal bar. No ranking against other neighborhoods.</p>
+        <div class="best"><b>Best for:</b> a monitor at the hub, projecting in meetings</div>
+        <div class="open">Open version 3 →</div>
+      </div>
+    </a>
+  </div>
+
+  <p class="note"><b>About the data.</b> Source: City of Chicago Data Portal, Violence Reduction – Victims of Homicides and Non-Fatal Shootings. Westside Hub 3 is the area the City tags as the CRED West Side outreach zone, in North Lawndale. These are public records of everyone shot in an area, not CRED participant records. Counts are victims, not incidents. Maps group victims by census block group or community area, and any area with only 1–2 victims shows "1–2" instead of an exact count. The data updates every day at 5am Chicago time, and each page has a Refresh data button that checks the City for newer incidents.</p>
+</div>
+<script src="meta.js"></script>
+<script>
+  // Show the data date from the daily snapshot.
+  try {
+    const [y, m, d] = window.DASH_META.asOf.split('-').map(Number);
+    document.getElementById('asof').textContent = `Data through ${new Date(y, m - 1, d).toLocaleDateString('en-US', { month: 'long', day: 'numeric', year: 'numeric' })} · updates daily at 5am`;
+  } catch (e) { /* keep the default text */ }
+</script>
+</body>
+</html>
