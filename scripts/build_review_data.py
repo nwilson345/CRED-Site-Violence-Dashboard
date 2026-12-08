@@ -11,7 +11,7 @@ Run from the project folder:
   python3 -I scripts/build_review_data.py          # refresh victims (daily job)
   python3 -I scripts/build_review_data.py --geo    # also rebuild boundaries (rarely needed)
 """
-import json, os, sys, urllib.parse, urllib.request
+import json, os, sys, time, urllib.parse, urllib.request
 from datetime import date, datetime, timezone
 
 OUT = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'review')
@@ -22,10 +22,18 @@ HUB_TAG = 'CRED West Side'
 EPOCH = date(2020, 1, 1)   # 2020 is kept so 2021 has a prior year to compare with
 MIN_ROWS = 10000           # a smaller download means something went wrong; keep the old file
 
-def get(url, params):
+def get(url, params, tries=4):
+    # The data portal sometimes times out or returns a brief error; wait and try again.
     req = urllib.request.Request(url + '?' + urllib.parse.urlencode(params), headers={'User-Agent': 'cred-dashboard'})
-    with urllib.request.urlopen(req, timeout=180) as r:
-        return json.load(r)
+    for attempt in range(1, tries + 1):
+        try:
+            with urllib.request.urlopen(req, timeout=180) as r:
+                return json.load(r)
+        except Exception as e:
+            if attempt == tries: raise
+            wait = 30 * attempt
+            print(f'Request failed ({e}); trying again in {wait}s ({attempt}/{tries - 1})', file=sys.stderr)
+            time.sleep(wait)
 
 # --- geometry helpers -------------------------------------------------------
 def dp(pts, tol):

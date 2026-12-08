@@ -11,6 +11,8 @@ on:
   schedule:
     - cron: '0 10 * * *'
     - cron: '0 11 * * *'
+    - cron: '0 13 * * *'   # backups: GitHub sometimes starts scheduled runs hours late or skips one;
+    - cron: '0 16 * * *'   # the gate below makes sure only one run a day rebuilds
   workflow_dispatch:      # "Run workflow" button on the Actions tab
   push:
     branches: [main]
@@ -51,12 +53,16 @@ jobs:
           open(os.environ['GITHUB_OUTPUT'], 'a').write(f"run={'true' if run else 'false'}\n")
           PY
 
+      # If the City data portal is down, keep yesterday's data but still publish the site,
+      # so page changes go live. The next scheduled run tries the data again.
       - name: Rebuild the data
+        id: rebuild
         if: steps.gate.outputs.run == 'true'
+        continue-on-error: true
         run: python3 -I scripts/build_review_data.py
 
       - name: Save the new data to the repository
-        if: steps.gate.outputs.run == 'true'
+        if: steps.gate.outputs.run == 'true' && steps.rebuild.outcome == 'success'
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898283+github-actions[bot]@users.noreply.github.com"
