@@ -52,7 +52,8 @@
   /* A column: whatever sits on top (version links, buttons) takes its natural height and the visible screen fills the rest. */
   .screen { height: 100vh; height: 100dvh; display: flex; flex-direction: column; padding-inline: 16px; padding-block: 0 14px; gap: 10px; }
   .kiosk .screen { padding-block: 14px; }
-  .kiosk .versions, .kiosk .bar { display: none; }
+  /* Kiosk (TV): hide the screen tabs and rotate button, but keep the site menu and data date. */
+  .kiosk .versions, .kiosk .tabs, .kiosk .rotate { display: none; }
 
   .versions { display: flex; flex-wrap: wrap; gap: 4px 18px; align-items: center; padding-block: 8px 0; font-size: 12px; }
   .versions a { color: var(--text-muted); text-decoration: none; }
@@ -97,33 +98,22 @@
   .foot { color: var(--text-muted); font-size: clamp(15px, 2vh, 20px); }
 
   /* ---- 1. Days since (the yellow screen) ---- */
-  .v-days { background: var(--cred-yellow); color: #000; border: 0; }
-  .v-days .eyebrow, .v-days .sub { color: #000; }
+  /* Black screen like the others; four equal tiles split by thin rules that run to the panel's edges. */
+  .v-days .eyebrow { color: var(--cred-yellow); }
   .v-days .sub { font-weight: 600; }
-  /* Four equal tiles in a 2x2 grid that fill the yellow screen, divided by black rules. */
-  /* Top row (days since, longest stretch) is the star: taller tiles, bigger numbers. */
-  .days-grid { flex: 1; min-height: 0; display: grid; grid-template-columns: 1fr 1fr; grid-template-rows: 1.65fr 1fr; border-top: 3px solid #000; }
-  /* Streak tiles shift from CRED Yellow to green as the days add up (color set in renderDays). */
-  .days-grid > .streak { transition: background-color 0.6s ease; }
-  .days-grid > .streak .value { font-size: clamp(56px, min(70cqh, 40cqw), 520px); }
-  .days-grid > .streak .label { font-size: clamp(18px, min(10cqh, 6.5cqw), 60px); }
-  .days-grid > .streak .when { font-size: clamp(16px, min(7cqh, 4.6cqw), 38px); }
-  .days-head { display: flex; justify-content: space-between; align-items: flex-end; gap: 16px 32px; flex-wrap: wrap; }
-  .greenkey { display: grid; gap: 6px; font: 700 clamp(14px, 1.9vh, 20px)/1.1 var(--display); text-transform: uppercase; min-width: min(340px, 100%); }
-  .greenkey .ramp { display: block; height: 14px; border: 2px solid #000; border-radius: 999px; background: linear-gradient(90deg, #FFC82D, #D9D23F, #A8D255, #76C964, #4CB96A); }
-  .greenkey .ends { display: flex; justify-content: space-between; font-weight: 600; font-family: var(--body); text-transform: none; font-size: 0.85em; }
-  /* The black dividers run to the panel's edges: the grid cancels the panel's side and bottom padding. */
+  .days-grid { flex: 1; min-height: 0; display: grid; grid-template-columns: 1fr 1fr; grid-template-rows: 1fr 1fr; border-top: 2px solid var(--border); }
   .v-days { padding-bottom: 0; }
   .v-days .days-grid { margin-inline: calc(-1 * clamp(20px, 2.4vw, 44px)); }
-  /* Each tile is a size container: its text scales to the tile itself, so nothing spills out at any screen size or zoom.
-     Content is centered in every tile so the four read as an even set. */
-  .days-grid > div { display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; padding: clamp(8px, 4cqh, 24px) clamp(12px, 2vw, 32px); min-width: 0; min-height: 0; container-type: size; overflow: hidden; min-height: 150px; }
-  .days-grid > div:nth-child(odd) { border-right: 3px solid #000; }
-  .days-grid > div:nth-child(-n+2) { border-bottom: 3px solid #000; }
-  .days-grid .label { font: 700 clamp(16px, min(11cqh, 6cqw), 48px)/1 var(--display); text-transform: uppercase; }
-  .days-grid .value { font: 700 clamp(40px, min(64cqh, 36cqw), 420px)/0.82 var(--display); letter-spacing: -0.02em; margin-top: 2cqh; display: flex; align-items: baseline; justify-content: center; gap: 0.06em; }
+  /* Each tile is a size container: its text scales to the tile itself, so nothing spills out at any screen size. */
+  .days-grid > div { display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; padding: clamp(8px, 4cqh, 24px) clamp(12px, 2vw, 32px); min-width: 0; container-type: size; overflow: hidden; min-height: 150px; }
+  .days-grid > div:nth-child(odd) { border-right: 2px solid var(--border); }
+  .days-grid > div:nth-child(-n+2) { border-bottom: 2px solid var(--border); }
+  .days-grid .label { font: 700 clamp(16px, min(11cqh, 6cqw), 52px)/1 var(--display); text-transform: uppercase; color: var(--text-secondary); }
+  .days-grid .value { font: 700 clamp(40px, min(64cqh, 36cqw), 440px)/0.82 var(--display); letter-spacing: -0.02em; margin-top: 2cqh; display: flex; align-items: baseline; justify-content: center; gap: 0.06em; color: var(--text-primary); }
+  /* Days since and longest stretch: the number goes from CRED Yellow to green as the days add up (set in renderDays). */
+  .days-grid > .streak .value { transition: color 0.6s ease; }
   .days-grid .unit { font-size: 0.3em; letter-spacing: 0; }
-  .days-grid .when { font-size: clamp(15px, min(8cqh, 4.4cqw), 34px); margin-top: 3cqh; font-weight: 600; }
+  .days-grid .when { font-size: clamp(15px, min(8cqh, 4.4cqw), 34px); margin-top: 3cqh; font-weight: 600; color: var(--text-secondary); }
   .days-we { border-top: 3px solid #000; padding-top: clamp(12px, 2vh, 20px); display: flex; flex-wrap: wrap; align-items: baseline; gap: 6px 24px; }
   .days-we .head { font: 700 clamp(32px, 5vh, 58px)/0.95 var(--display); text-transform: uppercase; }
   .days-we .sub { font-size: clamp(15px, 1.9vh, 19px); font-weight: 600; }
@@ -213,7 +203,7 @@
     .screen { height: auto; }
     .view { flex: none; }
     .days-grid, .vs-grid, .goal-nums { grid-template-columns: 1fr; grid-template-rows: none; }
-    .days-grid > div { border-right: 0 !important; border-bottom: 3px solid #000; height: 240px; }
+    .days-grid > div { border-right: 0 !important; border-bottom: 2px solid var(--border); height: 240px; }
     .days-grid > div:last-child { border-bottom: 0; }
     .view-head { flex-direction: column; }
     .bigchange { text-align: left; }
@@ -238,11 +228,6 @@
         <div class="eyebrow">Chicago CRED</div>
         <h2 id="days-h"><span class="place-name">CRED West</span></h2>
         <div class="sub" id="days-note"></div>
-      </div>
-      <div class="greenkey" aria-hidden="true">
-        <span>Greener with every peaceful day</span>
-        <span class="ramp"></span>
-        <span class="ends"><span>0 days</span><span>30+ days</span></span>
       </div>
     </div>
     <div class="days-grid">
@@ -421,16 +406,16 @@
     return out;
   }
 
-  // Yellow at 0 days, greener with each day without a shooting, full green at 30+ days.
-  // Every stop keeps black text at 8:1 contrast or better.
-  const GREEN_STOPS = [[0, [255, 200, 45]], [7, [217, 210, 63]], [14, [168, 210, 85]], [21, [118, 201, 100]], [30, [76, 185, 106]]];
+  // Number color: CRED Yellow at 0 days, greener with each day without a shooting, full green at 30+ days.
+  // All stops are bright enough to read on the black screen.
+  const GREEN_STOPS = [[0, [255, 200, 45]], [10, [222, 212, 60]], [20, [160, 214, 84]], [30, [95, 212, 110]]];
   function streakColor(days) {
     const d = Math.max(0, Math.min(30, days || 0));
     for (let i = 1; i < GREEN_STOPS.length; i++) {
       const [d1, c1] = GREEN_STOPS[i], [d0, c0] = GREEN_STOPS[i - 1];
       if (d <= d1) { const t = (d - d0) / (d1 - d0); return `rgb(${c0.map((v, k) => Math.round(v + (c1[k] - v) * t)).join(',')})`; }
     }
-    return 'rgb(76,185,106)';
+    return 'rgb(95,212,110)';
   }
 
   function renderDays(vm) {
@@ -440,8 +425,8 @@
     const set = (n, label, value, note) => { $(`t${n}-l`).textContent = label; $(`t${n}-v`).textContent = value; $(`t${n}-n`).textContent = note; };
     set(1, 'Days since last shooting', last.days == null ? '–' : Dash.fmt(last.days), last.date ? `Last shooting ${Dash.fmtDay(last.date)}` : 'None since 2020');
     set(2, 'Longest stretch this year', Dash.fmt(st.days), st.ongoing ? `Since ${shortDay(st.from)}, still going` : `${shortDay(st.from)} to ${shortDay(st.to)}`);
-    $('t1').style.backgroundColor = streakColor(last.days);
-    $('t2').style.backgroundColor = streakColor(st.days);
+    $('t1').querySelector('.value').style.color = streakColor(last.days);
+    $('t2').querySelector('.value').style.color = streakColor(st.days);
     const f = v => v.toFixed(1);
     set(3, 'Average time between shootings', gap.now.avg == null ? '–' : f(gap.now.avg),
       gap.now.avg == null ? 'Not enough shootings this year to measure'
