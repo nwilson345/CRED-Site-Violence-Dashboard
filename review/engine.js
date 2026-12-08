@@ -41,6 +41,9 @@
 
   const AREAS = G.areas.map(a => a.name);
   const SCOPES = [
+    // CRED sites count whole neighborhoods (community areas), not just the blocks a site covers.
+    { id: 'west', label: 'CRED West', short: 'CRED West', note: 'All of North Lawndale', areas: ['NORTH LAWNDALE'], outline: ['NORTH LAWNDALE'] },
+    { id: 'south', label: 'CRED South', short: 'CRED South', note: 'Roseland, West Pullman and Pullman combined', areas: ['ROSELAND', 'WEST PULLMAN', 'PULLMAN'], outline: ['ROSELAND', 'WEST PULLMAN', 'PULLMAN'] },
     { id: 'hub', label: 'Westside Hub 3', short: 'Hub 3', note: 'CRED West Side outreach zone in North Lawndale', outline: ['NORTH LAWNDALE'], hubArea: 'NORTH LAWNDALE' },
     { id: 'city', label: 'All of Chicago', short: 'Chicago', note: 'All 77 community areas' },
     ...AREAS.map(a => ({ id: 'ca:' + a, label: title(a), short: title(a), note: 'Community area', area: a, outline: [a] }))
@@ -50,7 +53,7 @@
   function scopeRows(id) {
     if (!scopeCache.has(id)) {
       const s = scopeById(id);
-      scopeCache.set(id, s.id === 'hub' ? rows.filter(r => r.hub) : s.id === 'city' ? rows : rows.filter(r => r.area === s.area));
+      scopeCache.set(id, s.areas ? rows.filter(r => s.areas.includes(r.area)) : s.id === 'hub' ? rows.filter(r => r.hub) : s.id === 'city' ? rows : rows.filter(r => r.area === s.area));
     }
     return scopeCache.get(id);
   }
@@ -571,23 +574,23 @@
     const thead = document.createElement('thead');
     if (withCity) {
       const g = document.createElement('tr');
-      [['', 1], [vm.scope.label, 4], ['All of Chicago', 2]].forEach(([t, n], i) => {
+      [['', 1], [vm.scope.label, 2], ['All of Chicago', 2]].forEach(([t, n], i) => {
         const th = document.createElement('th'); th.colSpan = n; th.scope = 'colgroup'; th.textContent = t; if (i) th.className = 'dash-ytd-group'; g.append(th);
       });
       thead.append(g);
     }
     const hr = document.createElement('tr');
-    ['Year', 'Homicides', 'Non-fatal shootings', 'Total', 'vs year before', ...(withCity ? ['Total', 'vs year before'] : [])].forEach((h, i) => {
-      const th = document.createElement('th'); th.scope = 'col'; th.textContent = h; if (i) th.className = 'num'; if (i === 5) th.classList.add('dash-ytd-split'); hr.append(th);
+    ['Year', 'Total', 'vs year before', ...(withCity ? ['Total', 'vs year before'] : [])].forEach((h, i) => {
+      const th = document.createElement('th'); th.scope = 'col'; th.textContent = h; if (i) th.className = 'num'; if (i === 3) th.classList.add('dash-ytd-split'); hr.append(th);
     });
     thead.append(hr);
     const tbody = document.createElement('tbody');
     place.forEach((r, i) => {
       const tr = document.createElement('tr'); if (r.year === asOf.getFullYear()) tr.className = 'is-current';
       const th = document.createElement('th'); th.scope = 'row'; th.textContent = r.year === asOf.getFullYear() ? `${r.year} (this year)` : r.year; tr.append(th);
-      const cells = [fmt(r.hom), fmt(r.nfs), fmt(r.total), deltaSpan(r.change)];
+      const cells = [fmt(r.total), deltaSpan(r.change)];
       if (withCity) cells.push(fmt(city[i].total), deltaSpan(city[i].change));
-      cells.forEach((v, j) => { const td = document.createElement('td'); td.className = 'num'; if (j === 4) td.classList.add('dash-ytd-split'); td.append(v); tr.append(td); });
+      cells.forEach((v, j) => { const td = document.createElement('td'); td.className = 'num'; if (j === 2) td.classList.add('dash-ytd-split'); td.append(v); tr.append(td); });
       tbody.append(tr);
     });
     table.append(thead, tbody);

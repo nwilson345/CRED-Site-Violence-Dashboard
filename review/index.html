@@ -101,7 +101,17 @@
   .v-days .eyebrow, .v-days .sub { color: #000; }
   .v-days .sub { font-weight: 600; }
   /* Four equal tiles in a 2x2 grid that fill the yellow screen, divided by black rules. */
-  .days-grid { flex: 1; min-height: 0; display: grid; grid-template-columns: 1fr 1fr; grid-template-rows: 1fr 1fr; border-top: 3px solid #000; }
+  /* Top row (days since, longest stretch) is the star: taller tiles, bigger numbers. */
+  .days-grid { flex: 1; min-height: 0; display: grid; grid-template-columns: 1fr 1fr; grid-template-rows: 1.65fr 1fr; border-top: 3px solid #000; }
+  /* Streak tiles shift from CRED Yellow to green as the days add up (color set in renderDays). */
+  .days-grid > .streak { transition: background-color 0.6s ease; }
+  .days-grid > .streak .value { font-size: clamp(56px, min(70cqh, 40cqw), 520px); }
+  .days-grid > .streak .label { font-size: clamp(18px, min(10cqh, 6.5cqw), 60px); }
+  .days-grid > .streak .when { font-size: clamp(16px, min(7cqh, 4.6cqw), 38px); }
+  .days-head { display: flex; justify-content: space-between; align-items: flex-end; gap: 16px 32px; flex-wrap: wrap; }
+  .greenkey { display: grid; gap: 6px; font: 700 clamp(14px, 1.9vh, 20px)/1.1 var(--display); text-transform: uppercase; min-width: min(340px, 100%); }
+  .greenkey .ramp { display: block; height: 14px; border: 2px solid #000; border-radius: 999px; background: linear-gradient(90deg, #FFC82D, #D9D23F, #A8D255, #76C964, #4CB96A); }
+  .greenkey .ends { display: flex; justify-content: space-between; font-weight: 600; font-family: var(--body); text-transform: none; font-size: 0.85em; }
   /* The black dividers run to the panel's edges: the grid cancels the panel's side and bottom padding. */
   .v-days { padding-bottom: 0; }
   .v-days .days-grid { margin-inline: calc(-1 * clamp(20px, 2.4vw, 44px)); }
@@ -140,7 +150,7 @@
   #ytd-table { flex: 1; min-height: 0; }
   #ytd-table .table-scroll, #ytd-table table { height: 100%; }
   #ytd-table tbody th, #ytd-table tbody td:first-child { white-space: nowrap; }
-  .verdict p { font-size: clamp(18px, 3vh, 34px); }
+  .verdict p { font-size: clamp(18px, 3vh, 34px); max-width: none; }
   .vs-grid h3 { font: 700 clamp(20px, 2.8vh, 30px)/1 var(--display); text-transform: uppercase; margin: 0 0 8px; }
   .legend { display: flex; flex-wrap: wrap; gap: 4px 20px; font-size: clamp(16px, 2.2vh, 24px); color: var(--text-secondary); margin-bottom: 6px; }
   .legend span { display: inline-flex; align-items: center; gap: 6px; }
@@ -223,14 +233,21 @@
 
   <!-- 1. Days since -->
   <section class="view v-days" id="view-days" aria-labelledby="days-h">
-    <div>
-      <div class="eyebrow">Chicago CRED</div>
-      <h2 id="days-h"><span class="place-name">Westside Hub 3</span></h2>
-      <div class="sub" id="days-note"></div>
+    <div class="days-head">
+      <div>
+        <div class="eyebrow">Chicago CRED</div>
+        <h2 id="days-h"><span class="place-name">CRED West</span></h2>
+        <div class="sub" id="days-note"></div>
+      </div>
+      <div class="greenkey" aria-hidden="true">
+        <span>Greener with every peaceful day</span>
+        <span class="ramp"></span>
+        <span class="ends"><span>0 days</span><span>30+ days</span></span>
+      </div>
     </div>
     <div class="days-grid">
-      <div><div class="label" id="t1-l"></div><div class="value"><span id="t1-v">–</span><span class="unit">days</span></div><div class="when" id="t1-n"></div></div>
-      <div><div class="label" id="t2-l"></div><div class="value"><span id="t2-v">–</span><span class="unit">days</span></div><div class="when" id="t2-n"></div></div>
+      <div class="streak" id="t1"><div class="label" id="t1-l"></div><div class="value"><span id="t1-v">–</span><span class="unit">days</span></div><div class="when" id="t1-n"></div></div>
+      <div class="streak" id="t2"><div class="label" id="t2-l"></div><div class="value"><span id="t2-v">–</span><span class="unit">days</span></div><div class="when" id="t2-n"></div></div>
       <div><div class="label" id="t3-l"></div><div class="value"><span id="t3-v">–</span><span class="unit">days</span></div><div class="when" id="t3-n"></div></div>
       <div><div class="label" id="t4-l"></div><div class="value"><span id="t4-v">–</span><span class="unit">days</span></div><div class="when" id="t4-n"></div></div>
     </div>
@@ -240,7 +257,7 @@
   <section class="view" id="view-ytd" hidden aria-labelledby="ytd-h">
     <div class="view-head">
       <div>
-        <div class="eyebrow place-name">Westside Hub 3</div>
+        <div class="eyebrow place-name">CRED West</div>
         <h2 id="ytd-h">Here's where we are, YTD</h2>
         <div class="sub" id="ytd-sub"></div>
       </div>
@@ -256,7 +273,7 @@
   <!-- 3. Us vs. Chicago -->
   <section class="view" id="view-vs" hidden aria-labelledby="vs-h">
     <div>
-      <div class="eyebrow place-name">Westside Hub 3</div>
+      <div class="eyebrow place-name">CRED West</div>
       <h2 id="vs-h">Us vs. Chicago</h2>
     </div>
     <div class="verdict" id="verdict"></div>
@@ -274,7 +291,7 @@
   <section class="view" id="view-goal" hidden aria-labelledby="goal-h">
     <div class="view-head">
       <div>
-        <div class="eyebrow place-name">Westside Hub 3</div>
+        <div class="eyebrow place-name">CRED West</div>
         <h2 id="goal-h">Our goal</h2>
       </div>
       <div class="chip" id="goal-chip"></div>
@@ -293,7 +310,7 @@
   <!-- Optional: map (?map=1) -->
   <section class="view" id="view-map" hidden aria-labelledby="map-h">
     <div>
-      <div class="eyebrow place-name">Westside Hub 3</div>
+      <div class="eyebrow place-name">CRED West</div>
       <h2 id="map-h">Where it happened, this year</h2>
       <div class="sub">Brighter means more. Counts under 3 show as "1–2". White line: the community area.</div>
     </div>
@@ -307,16 +324,14 @@
 <script src="geo.js"></script>
 <script src="engine.js"></script>
 <script>
-  /* Each hub can set its own place and goal here.
-     place: which area's numbers to show. Westside Hub 3 counts all of North Lawndale.
-     label: the name shown on screen for that place.
-     goal: a number means "fewer than this many victims this year" (applies to All victims).
-           null uses last year's full-year total. */
+  /* CRED sites. Each counts whole neighborhoods (set in engine.js: CRED West = North Lawndale,
+     CRED South = Roseland + West Pullman + Pullman).
+     goals: a number means "fewer than this many victims this year"; null uses last year's full-year total.
+     A site's TV link opens on it with ?site=west or ?site=south (in a claude.ai link: #west / #south). */
   const SITE_CONFIG = {
-    place: 'ca:NORTH LAWNDALE',
-    label: 'Westside Hub 3',
-    note: 'All of North Lawndale',
-    goal: null,
+    sites: ['west', 'south'],
+    defaultSite: 'west',
+    goals: { west: null, south: null },
     rotateSeconds: 20
   };
 
@@ -334,12 +349,23 @@
     { id: 'goal', label: 'Our goal' },
     ...(SHOW_MAP ? [{ id: 'map', label: 'Map' }] : [])
   ];
-  const fromHash = Dash.scopeFromHash();
-  const state = { scope: fromHash === 'city' ? 'city' : SITE_CONFIG.place, range: 'ytd', type: 'all', screen: 'days' };
+  const askSite = (params.get('site') || hashWord).toLowerCase();
+  const startSite = SITE_CONFIG.sites.includes(askSite) ? askSite : SITE_CONFIG.defaultSite;
+  // Every count is all victims (homicides and non-fatal shootings together).
+  const state = { scope: startSite, range: 'ytd', type: 'all', screen: 'days' };
   const RAMP = ['#5a4710', '#86691a', '#b38c22', '#dcab27', '#FFC82D'];
   
-  Dash.mountControls($('controls'), state, () => { if (state.scope === 'hub') state.scope = SITE_CONFIG.place; render(); });
-  if (state.scope === SITE_CONFIG.place) $('dash-scope').value = 'hub'; // menu shows the hub's name
+  // Site menu: CRED West and CRED South only.
+  const siteSel = document.createElement('select'); siteSel.id = 'dash-scope'; siteSel.setAttribute('aria-label', 'CRED site');
+  SITE_CONFIG.sites.forEach(id => { const o = document.createElement('option'); o.value = id; o.textContent = Dash.SCOPES.find(sc => sc.id === id).label; siteSel.append(o); });
+  siteSel.value = state.scope;
+  siteSel.addEventListener('change', () => {
+    state.scope = siteSel.value;
+    // Keep the pick in the address, so the 6-hour kiosk reload stays on this site.
+    try { const u = new URL(location.href); u.searchParams.set('site', state.scope); if (/^#(west|south)$/i.test(u.hash)) u.hash = ''; history.replaceState(null, '', u); } catch (e) {}
+    render();
+  });
+  $('controls').append(siteSel);
   $('asof').textContent = `Data through ${Dash.fmtDay(Dash.asOf)}`;
 
   SCREENS.forEach(sc => {
@@ -372,7 +398,7 @@
 
   const pctNum = v => Math.abs(Math.round(v * 100));
   const shortDay = d => d.toLocaleDateString('en-US', { month: 'short', day: 'numeric' });
-  const placeName = vm => vm.scope.id === SITE_CONFIG.place ? SITE_CONFIG.label : vm.scope.label;
+  const placeName = vm => vm.scope.label;
 
   // "We" wording for a place; Chicago by name for the citywide view.
   function weLines(vm, place, city) {
@@ -383,43 +409,46 @@
     if (now.change == null) head = us ? `We've had ${Dash.fmt(now.total)} so far this year` : `Chicago has had ${Dash.fmt(now.total)} so far this year`;
     else if (now.change === 0) head = `${subj} level with last year`;
     else head = `${subj} ${now.change < 0 ? 'down' : 'up'} ${pctNum(now.change)}% from last year`;
-    const sub = `${Dash.fmt(now.total)} ${vm.typeOpt.label.toLowerCase()} so far this year, ${Dash.fmt(prev.total)} by this date last year (${Dash.ytdLabel()}).`;
+    const sub = `${Dash.fmt(now.total)} victims so far this year, ${Dash.fmt(prev.total)} by this date last year (${Dash.ytdLabel()}).`;
     const out = { head, sub, verdict: [] };
     if (us) {
-      const c = city[city.length - 1].change;
-      out.verdict.push(`${head}. Chicago is ${c < 0 ? 'down' : c > 0 ? 'up' : 'level'}${c ? ` ${pctNum(c)}%` : ''}.`);
-      const f = place[0], cf = city[0];
-      if (f.total && cf.total) {
-        const a = (now.total - f.total) / f.total, b = (city[city.length - 1].total - cf.total) / cf.total;
-        out.verdict.push(`Since ${Dash.FIRST_YEAR}, we're ${a < 0 ? 'down' : 'up'} ${pctNum(a)}% and Chicago is ${b < 0 ? 'down' : 'up'} ${pctNum(b)}% (${Dash.ytdLabel()} each year).`);
-      }
+      // One line: this year vs last year, then since 2021, for us and for Chicago.
+      const word = v => v == null ? 'level' : v < 0 ? `down ${pctNum(v)}%` : v > 0 ? `up ${pctNum(v)}%` : 'level';
+      const f = place[0], cf = city[0], cNow = city[city.length - 1];
+      const a = f.total ? (now.total - f.total) / f.total : null, b = cf.total ? (cNow.total - cf.total) / cf.total : null;
+      out.verdict.push(`This year: us ${word(now.change)}, Chicago ${word(cNow.change)}. Since ${Dash.FIRST_YEAR}: us ${word(a)}, Chicago ${word(b)}.`);
     } else out.verdict.push('Choose a place in the Place menu to compare it with Chicago.');
     return out;
   }
 
-  // The Days since tiles follow the victim-type buttons: All victims counts any shooting,
-  // Homicides and Non-fatal shootings count only that type. The fourth tile shows the other kind for context.
-  const EVENT = {
-    all: { one: 'shooting', many: 'shootings', other: 'Homicide' },
-    'Homicide': { one: 'homicide', many: 'homicides', other: 'all' },
-    'Non-fatal shooting': { one: 'non-fatal shooting', many: 'non-fatal shootings', other: 'Homicide' }
-  };
-  function renderDays(vm) {
-    const id = vm.scope.id, type = state.type, ev = EVENT[type];
-    const otherType = ev.other, other = EVENT[otherType];
-    $('days-note').textContent = (id === SITE_CONFIG.place ? SITE_CONFIG.note : vm.scope.note) + (type === 'all' ? '' : ` · ${vm.typeOpt.label} only`);
-    const last = Dash.lastEvent(id, type), st = Dash.longestStretch(id, type), gap = Dash.shootingInterval(id, type), last2 = Dash.lastEvent(id, otherType);
-    const set = (n, label, value, note) => { $(`t${n}-l`).textContent = label; $(`t${n}-v`).textContent = value; $(`t${n}-n`).textContent = note; };
-    set(1, `Days since last ${ev.one}`, last.days == null ? '–' : Dash.fmt(last.days), last.date ? `Last ${ev.one} ${Dash.fmtDay(last.date)}` : 'None since 2020');
-    set(2, 'Longest stretch this year', Dash.fmt(st.days), (st.ongoing ? `Since ${shortDay(st.from)}, still going` : `${shortDay(st.from)} to ${shortDay(st.to)}`) + (type === 'all' ? '' : ` without a ${ev.one}`));
-    const f = v => v.toFixed(1);
-    set(3, `Average time between ${ev.many}`, gap.now.avg == null ? '–' : f(gap.now.avg),
-      gap.now.avg == null ? `Not enough ${ev.many} this year to measure`
-      : gap.prev.avg == null ? `${gap.now.days} days with a ${ev.one} this year`
-      : `${gap.now.avg > gap.prev.avg ? 'Longer gaps than' : gap.now.avg < gap.prev.avg ? 'Shorter gaps than' : 'Same as'} last year (${f(gap.prev.avg)} days by this date)`);
-    set(4, `Days since last ${other.one}`, last2.days == null ? '–' : Dash.fmt(last2.days), last2.date ? `Last ${other.one} ${Dash.fmtDay(last2.date)}` : 'None since 2020');
+  // Yellow at 0 days, greener with each day without a shooting, full green at 30+ days.
+  // Every stop keeps black text at 8:1 contrast or better.
+  const GREEN_STOPS = [[0, [255, 200, 45]], [7, [217, 210, 63]], [14, [168, 210, 85]], [21, [118, 201, 100]], [30, [76, 185, 106]]];
+  function streakColor(days) {
+    const d = Math.max(0, Math.min(30, days || 0));
+    for (let i = 1; i < GREEN_STOPS.length; i++) {
+      const [d1, c1] = GREEN_STOPS[i], [d0, c0] = GREEN_STOPS[i - 1];
+      if (d <= d1) { const t = (d - d0) / (d1 - d0); return `rgb(${c0.map((v, k) => Math.round(v + (c1[k] - v) * t)).join(',')})`; }
+    }
+    return 'rgb(76,185,106)';
   }
 
+  function renderDays(vm) {
+    const id = vm.scope.id;
+    $('days-note').textContent = vm.scope.note;
+    const last = Dash.lastEvent(id, 'all'), st = Dash.longestStretch(id, 'all'), gap = Dash.shootingInterval(id, 'all'), lastHom = Dash.lastEvent(id, 'Homicide');
+    const set = (n, label, value, note) => { $(`t${n}-l`).textContent = label; $(`t${n}-v`).textContent = value; $(`t${n}-n`).textContent = note; };
+    set(1, 'Days since last shooting', last.days == null ? '–' : Dash.fmt(last.days), last.date ? `Last shooting ${Dash.fmtDay(last.date)}` : 'None since 2020');
+    set(2, 'Longest stretch this year', Dash.fmt(st.days), st.ongoing ? `Since ${shortDay(st.from)}, still going` : `${shortDay(st.from)} to ${shortDay(st.to)}`);
+    $('t1').style.backgroundColor = streakColor(last.days);
+    $('t2').style.backgroundColor = streakColor(st.days);
+    const f = v => v.toFixed(1);
+    set(3, 'Average time between shootings', gap.now.avg == null ? '–' : f(gap.now.avg),
+      gap.now.avg == null ? 'Not enough shootings this year to measure'
+      : gap.prev.avg == null ? `${gap.now.days} days with a shooting this year`
+      : `${gap.now.avg > gap.prev.avg ? 'Longer gaps than' : gap.now.avg < gap.prev.avg ? 'Shorter gaps than' : 'Same as'} last year (${f(gap.prev.avg)} days by this date)`);
+    set(4, 'Days since last homicide', lastHom.days == null ? '–' : Dash.fmt(lastHom.days), lastHom.date ? `Last homicide ${Dash.fmtDay(lastHom.date)}` : 'None since 2020');
+  }
 
   function renderYtd(vm, place) {
     const now = place[place.length - 1], prev = place[place.length - 2];
@@ -454,16 +483,14 @@
       { name: 'Us', rows: place, color: 'var(--vs-place)', base: place[0].total },
       { name: 'Chicago', rows: city, color: 'var(--vs-city)', base: city[0].total }
     ], { height: Math.max(160, el.clientHeight), thisYear: Dash.asOf.getFullYear(), edge: true, fontPx: parseFloat(getComputedStyle(el).fontSize) || 16 });
-    // The table header names the place; show the hub's name there too.
     Dash.renderYtdTable($('ytd-table'), vm);
-    const g = $('ytd-table').querySelector('.dash-ytd-group');
-    if (g) g.textContent = placeName(vm);
   }
 
   function renderGoal(vm, place) {
     const year = Dash.asOf.getFullYear();
-    const custom = vm.state.type === 'all' && Number.isFinite(SITE_CONFIG.goal) && SITE_CONFIG.goal > 0;
-    const goal = custom ? SITE_CONFIG.goal : Dash.yearTotal(vm.scope.id, vm.state.type, year - 1);
+    const siteGoal = SITE_CONFIG.goals[vm.scope.id];
+    const custom = Number.isFinite(siteGoal) && siteGoal > 0;
+    const goal = custom ? siteGoal : Dash.yearTotal(vm.scope.id, vm.state.type, year - 1);
     const now = place[place.length - 1].total;
     const start = new Date(year, 0, 1), end = new Date(year + 1, 0, 1);
     const pace = Math.round(goal * Math.min(1, (Dash.asOf - start) / (end - start)));
@@ -487,7 +514,7 @@
     $('goal-track').setAttribute('role', 'img');
     $('goal-track').setAttribute('aria-label', `${Dash.fmt(now)} so far against a goal of fewer than ${Dash.fmt(goal)}; on pace means ${Dash.fmt(pace)} or fewer by now.`);
     const t = $('goal-explain'); t.replaceChildren();
-    const b = document.createElement('b'); b.textContent = `fewer than ${Dash.fmt(goal)} ${vm.typeOpt.label.toLowerCase()} this year`;
+    const b = document.createElement('b'); b.textContent = `fewer than ${Dash.fmt(goal)} victims this year`;
     t.append(`The goal is `, b, custom ? ', set by the site. ' : `, beating last year's total. `,
       `Staying on pace means ${Dash.fmt(pace)} or fewer by ${shortDay(Dash.asOf)}. Every peaceful day counts.`);
   }
@@ -495,8 +522,7 @@
   function render() {
     const vm = Dash.view(state);
     document.title = `${placeName(vm)} · TV`;
-    const tag = state.type === 'all' ? '' : ` · ${vm.typeOpt.label} only`;
-    document.querySelectorAll('.place-name').forEach(el => { el.textContent = placeName(vm) + (el.closest('h2') ? '' : tag); });
+    document.querySelectorAll('.place-name').forEach(el => { el.textContent = placeName(vm); });
     const place = Dash.ytdRows(vm.scope.id, state.type), city = Dash.ytdRows('city', state.type);
     const we = weLines(vm, place, city);
     if (state.screen === 'days') renderDays(vm);
